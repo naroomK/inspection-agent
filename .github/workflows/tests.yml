@@ -1,0 +1,39 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run the test suite
+        # No API key is set. The suite drives the agent loop with a scripted
+        # fake client, so it must pass without one. If these tests ever need
+        # the network or a key, that is the bug.
+        run: pytest -q
+
+      - name: Detector must run with no SDK and no key
+        run: |
+          pip uninstall -y anthropic
+          python scripts/check_no_sdk.py
