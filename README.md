@@ -1,5 +1,7 @@
 # Inspection Agent
 
+[![tests](https://github.com/naroomK/inspection-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/naroomK/inspection-agent/actions/workflows/tests.yml)
+
 An agent that looks at an image of a manufactured surface, decides what is
 a real defect and what is not, and escalates to a human when it should not
 decide alone.
@@ -114,8 +116,8 @@ visible.
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY=sk-ant-...        # the client's key
 
-python examples/run_local.py board.png --annotate out.png
-python examples/run_local.py board.png --dry     # detector only, no key
+python examples/run_local.py examples/sample-panel.png --annotate out.png
+python examples/run_local.py examples/sample-panel.png --dry   # no key needed
 ```
 
 ### Trigger 1 — HTTP
@@ -150,8 +152,13 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-28 tests. They use a scripted fake client, so the suite needs no API key
+30 tests. They use a scripted fake client, so the suite needs no API key
 and no network.
+
+CI runs them on Python 3.11, 3.12 and 3.13 on every push, then uninstalls
+the Anthropic SDK and checks that `--dry` still works - the README promises
+the detector runs without a key, and `scripts/check_no_sdk.py` holds it to
+that.
 
 ---
 
@@ -185,7 +192,9 @@ agent/
 triggers/
   api.py         FastAPI: POST /inspect
   cron.py        scheduled folder scan
-tests/           28 tests, no network needed
+tests/           30 tests, no network needed
+scripts/
+  check_no_sdk.py  CI guard: detector works with no SDK, no key
 examples/
   run_local.py   CLI
 ```

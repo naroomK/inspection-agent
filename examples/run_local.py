@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,9 +18,10 @@ import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from agent import run_inspection                      # noqa: E402
 from agent.approval import Approvals                  # noqa: E402
 from agent.detector import detect                     # noqa: E402
+# `run_inspection` is imported inside main(), so that --dry runs without
+# the Anthropic SDK installed and without an API key.
 
 
 def annotate(img, report, out: Path) -> None:
@@ -58,6 +60,20 @@ def main() -> int:
         regions = detect(img, backend=args.backend)
         print(json.dumps([r.as_dict() for r in regions], indent=2))
         return 0
+
+    try:
+        from agent import run_inspection
+    except ModuleNotFoundError as exc:
+        print(f"{exc}. Install the dependencies first:\n"
+              f"    pip install -r requirements.txt\n"
+              f"Or run the detector alone with --dry, which needs neither "
+              f"the SDK nor a key.", file=sys.stderr)
+        return 2
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        print("ANTHROPIC_API_KEY is not set, so the agent cannot run.\n"
+              "Set it, or use --dry to run the detector alone.",
+              file=sys.stderr)
+        return 2
 
     approvals = Approvals(job=args.image.name)
     result = run_inspection(img, args.image.name, notes=args.notes,
